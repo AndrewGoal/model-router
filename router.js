@@ -217,14 +217,18 @@ async function handleChat(req, res, body) {
       ok: true,
     });
     if (isStream && c.transport === 'opencode') {
-      // opencode 传输无法真正流式：缓冲后一次性发出
+      // opencode 传输无法真正流式：缓冲后按增量分块发出（必须用 delta 格式，
+      // 否则 OpenCode 的流式解析器会丢弃全部内容）
       const data = await up.json();
+      const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+      const id = data.id || ('chatcmpl-router-opencode-' + Date.now());
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
       });
-      res.write(`data: ${JSON.stringify(data)}\n\n`);
+      res.write(`data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created: data.created, model: c.model, choices: [{ index: 0, delta: { role: 'assistant', content: text }, finish_reason: null }] })}\n\n`);
+      res.write(`data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created: data.created, model: c.model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: data.usage })}\n\n`);
       res.write('data: [DONE]\n\n');
       return res.end();
     }
