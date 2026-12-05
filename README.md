@@ -124,6 +124,7 @@ model-router/
 ├── systemd/model-router.service  # Linux 常驻服务
 ├── launchd/ai.model-router.plist # macOS 常驻 agent
 ├── windows/install-task.bat      # Windows 计划任务
+├── agents/                       # OpenCode 子代理（vision/ocr/translate/transcribe）
 └── README.md
 ```
 
