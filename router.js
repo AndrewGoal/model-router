@@ -161,6 +161,7 @@ async function handleChat(req, res, body) {
       up = await attempt(c, body, timeoutMs);
     } catch (e) {
       lastErr = e;
+      console.error(`[router] candidate ${c.model} failed: ${e.status || ''} ${e.message} (quota=${!!e.quota}, handled=${!!e.handled})`);
       if (e.quota) cool(c, cfg.cooldownSeconds || 600);
       else if (!e.handled) cool(c, 60);
       continue; // 换下一个候选
