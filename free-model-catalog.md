@@ -161,6 +161,31 @@
 3. siliconflow Qwen3-VL-32B-Instruct   付费兜底
 ```
 
+### smart-vision（视觉组）
+
+```
+1. nvidia/nemotron-3.5-super-vl:free   免费最强视觉（OpenRouter）
+2. PaddleOCR-VL-1.5                    OCR 场景（硅基流动，不限量）
+3. siliconflow Qwen3-VL-32B-Instruct   付费兜底
+```
+
+### ocr（OCR 逐字提取组）
+
+```
+1. PaddleOCR-VL-1.5                    免费不限量，OCR 首选
+2. nvidia/nemotron-3.5-super-vl:free   通用视觉降级
+3. siliconflow Qwen3-VL-32B-Instruct   付费兜底
+```
+
+### translate（翻译组）
+
+```
+1. tencent/Hunyuan-MT-7B               专用翻译模型，免费
+2. siliconflow Qwen3.6-35B-A3B         通用降级
+```
+
+> Zen 免费款无法直接进 model-router（走 OpenCode 自己的端点），但可改用 OpenRouter 上同源的 `nvidia/*:free` 替代——功能等价。
+
 > Zen 免费款无法直接进 model-router（走 OpenCode 自己的端点），但可改用 OpenRouter 上同源的 `nvidia/*:free` 替代——功能等价。
 
 ---

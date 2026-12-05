@@ -39,6 +39,51 @@
           "tier": "paid"
         }
       ]
+    },
+    "ocr": {
+      "description": "OCR 逐字提取：免费不限量优先，额度耗尽降级通用视觉",
+      "candidates": [
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "PaddlePaddle/PaddleOCR-VL-1.5",
+          "vision": true,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://openrouter.ai/api/v1",
+          "apiKey": "sk-你的OpenRouter密钥",
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "vision": true,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "Qwen/Qwen3-VL-32B-Instruct",
+          "vision": true,
+          "tier": "paid"
+        }
+      ]
+    },
+    "translate": {
+      "description": "翻译：专用翻译模型免费优先，失败降级通用模型",
+      "candidates": [
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "tencent/Hunyuan-MT-7B",
+          "vision": false,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "vision": false,
+          "tier": "paid"
+        }
+      ]
     }
   }
 }
