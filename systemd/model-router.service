@@ -1,0 +1,14 @@
+[Unit]
+Description=model-router — local OpenAI-compatible model router
+After=network-online.target
+
+[Service]
+Type=simple
+# 安装后把路径改成你的实际位置，例如 /home/you/.local/share/model-router/router.js
+ExecStart=/usr/bin/node %h/.local/share/model-router/router.js
+Restart=on-failure
+RestartSec=5
+Environment=MODEL_ROUTER_CONFIG=%h/.config/model-router/config.json
+
+[Install]
+WantedBy=default.target

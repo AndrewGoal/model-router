@@ -1,0 +1,44 @@
+{
+  "listen": "127.0.0.1:8790",
+  "cooldownSeconds": 600,
+  "models": {
+    "smart": {
+      "description": "文本对话：免费优先，额度耗尽自动降级付费",
+      "candidates": [
+        {
+          "baseURL": "https://openrouter.ai/api/v1",
+          "apiKey": "sk-你的OpenRouter密钥",
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "vision": false,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "vision": false,
+          "tier": "paid"
+        }
+      ]
+    },
+    "smart-vision": {
+      "description": "视觉理解：免费优先，额度耗尽自动降级付费",
+      "candidates": [
+        {
+          "baseURL": "https://openrouter.ai/api/v1",
+          "apiKey": "sk-你的OpenRouter密钥",
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "vision": true,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "Qwen/Qwen3-VL-32B-Instruct",
+          "vision": true,
+          "tier": "paid"
+        }
+      ]
+    }
+  }
+}

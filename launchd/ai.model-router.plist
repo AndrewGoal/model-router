@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>ai.model-router</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/env</string>
+        <string>node</string>
+        <!-- 安装后改成你的实际路径 -->
+        <string>/Users/you/.local/share/model-router/router.js</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>MODEL_ROUTER_CONFIG</key>
+        <string>/Users/you/.config/model-router/config.json</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardErrorPath</key>
+    <string>/tmp/model-router.err.log</string>
+    <key>StandardOutPath</key>
+    <string>/tmp/model-router.out.log</string>
+</dict>
+</plist>
