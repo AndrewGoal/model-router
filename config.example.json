@@ -3,7 +3,7 @@
   "cooldownSeconds": 600,
   "models": {
     "smart": {
-      "description": "文本组（用户指定顺序）：1.Xing4.1限时免费(到12/15) 2.opencode/deepseek-v4.1-flash-free(Zen直选,skip) 3.ernie-1M 4.DeepSeek V4.1 Flash 1017（OpenRouter）",
+      "description": "文本组（用户指定顺序）：1.Xing4.1限时免费(到12/15) 2.opencode/deepseek-v4.1-flash-free(Zen直选,skip) 3.ernie-1M 4.deepseek-flash（DeepSeek 官方）",
       "candidates": [
         {
           "baseURL": "https://api.siliconflow.cn/v1",
@@ -28,9 +28,9 @@
           "tier": "free"
         },
         {
-          "baseURL": "https://openrouter.ai/api/v1",
-          "apiKey": "sk-你的OpenRouter密钥",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "baseURL": "https://api.deepseek.com/v1",
+          "apiKey": "sk-你的DeepSeek官方密钥",
+          "model": "deepseek-flash",
           "vision": false,
           "tier": "paid"
         }
