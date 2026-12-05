@@ -13,6 +13,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
+const { execFile } = require('child_process');
 
 const CONFIG_PATH = process.env.MODEL_ROUTER_CONFIG || path.join(
   process.env.HOME || process.env.USERPROFILE,
@@ -45,6 +46,7 @@ function hasImage(body) {
 }
 
 async function attempt(c, body, timeoutMs) {
+  if (c.transport === 'opencode') return await attemptViaOpenCode(c, body, timeoutMs);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -89,6 +91,50 @@ function serveStream(res, upstream) {
 }
 
 
+async function attemptViaOpenCode(c, body, timeoutMs) {
+  // Zen 等模型走 OpenCode 自己的端点：通过 opencode run 调用
+  const lines = [];
+  for (const m of body.messages || []) {
+    const text = typeof m.content === 'string'
+      ? m.content
+      : Array.isArray(m.content)
+        ? m.content.filter((p) => p.type === 'text').map((p) => p.text || '').join('\n')
+        : '';
+    if (!text) continue;
+    const who = m.role === 'system' ? '系统指令：' : m.role === 'user' ? '用户：' : '助手：';
+    lines.push(who + text);
+  }
+  const prompt = lines.join('\n\n');
+  const args = ['run', '--model', c.model, '--format', 'json', '--archived', prompt];
+
+  const text = await new Promise((resolve, reject) => {
+    let out = '', err = '';
+    const child = execFile('opencode', args, { timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024 }, (e, stdout, stderr) => {
+      if (e && !stdout) return reject(Object.assign(new Error(String(stderr || e.message).slice(0, 300)), { handled: false, quota: /quota|limit|429|rate/i.test(String(stderr || e.message)) }));
+      const parts = [];
+      for (const ln of stdout.split('\n')) {
+        try { const j = JSON.parse(ln); if (j.type === 'text' && j.part && j.part.text) parts.push(j.part.text); } catch {}
+      }
+      if (!parts.length) return reject(Object.assign(new Error('empty response from ' + c.model), { handled: true, quota: false }));
+      resolve(parts.join('\n'));
+    });
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+  });
+  const fake = {
+    ok: true,
+    json: async () => ({
+      id: 'chatcmpl-router-opencode-' + Date.now(),
+      object: 'chat.completion',
+      created: Math.floor(Date.now() / 1000),
+      model: c.model,
+      choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    }),
+  };
+  return fake;
+}
+
 async function handleChat(req, res, body) {
   const group = cfg.models[body.model];
   if (!group) {
@@ -126,6 +172,18 @@ async function handleChat(req, res, body) {
       vision: img,
       ok: true,
     });
+    if (isStream && c.transport === 'opencode') {
+      // opencode 传输无法真正流式：缓冲后一次性发出
+      const data = await up.json();
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+      res.write('data: [DONE]\n\n');
+      return res.end();
+    }
     if (isStream) return serveStream(res, up);
     const data = await up.json();
     res.writeHead(200, { 'Content-Type': 'application/json' });
