@@ -37,8 +37,16 @@
       ]
     },
     "smart-vision": {
-      "description": "视觉理解：免费优先，额度耗尽自动降级付费",
+      "description": "视觉理解：Zen 免费 VL 优先（经 OpenCode API），额度耗尽切 OpenRouter 免费 VL，再降级付费",
       "candidates": [
+        {
+          "baseURL": "https://opencode.ai",
+          "apiKey": "",
+          "model": "opencode/nemotron-3.5-super-vl-free",
+          "vision": true,
+          "tier": "free",
+          "transport": "opencode"
+        },
         {
           "baseURL": "https://openrouter.ai/api/v1",
           "apiKey": "sk-你的OpenRouter密钥",

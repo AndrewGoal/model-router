@@ -23,12 +23,12 @@ const USAGE_LOG = path.join(path.dirname(CONFIG_PATH), 'usage.jsonl');
 const cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 const cooldowns = new Map(); // "baseURL::model" -> 冷却到期时间戳
 
-const ckey = (c) => `${c.baseURL}::${c.model}`;
-const inCooldown = (c) => {
-  const exp = cooldowns.get(ckey(c));
+const ckey = (group, c) => `${group}::${c.baseURL}::${c.model}`;
+const inCooldown = (group, c) => {
+  const exp = cooldowns.get(ckey(group, c));
   return exp !== undefined && Date.now() < exp;
 };
-const cool = (c, sec) => cooldowns.set(ckey(c), Date.now() + sec * 1000);
+const cool = (group, c, sec) => cooldowns.set(ckey(group, c), Date.now() + sec * 1000);
 
 function logUsage(entry) {
   try {
@@ -91,21 +91,53 @@ function serveStream(res, upstream) {
 }
 
 
+async function downloadTo(url, dest) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('download ' + res.status);
+  fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
+}
+
 async function attemptViaOpenCode(c, body, timeoutMs) {
   // Zen 等模型走 OpenCode 自己的端点：通过 opencode run 调用
   const lines = [];
+  const imageFiles = [];
+  let imgIdx = 0;
+  const tmpDir = '/tmp/model-router-img-' + process.pid;
+  try { fs.mkdirSync(tmpDir, { recursive: true }); } catch {}
+
   for (const m of body.messages || []) {
-    const text = typeof m.content === 'string'
-      ? m.content
-      : Array.isArray(m.content)
-        ? m.content.filter((p) => p.type === 'text').map((p) => p.text || '').join('\n')
-        : '';
-    if (!text) continue;
+    let text = '';
+    let imgs = [];
+    if (typeof m.content === 'string') {
+      text = m.content;
+    } else if (Array.isArray(m.content)) {
+      text = m.content.filter((p) => p.type === 'text').map((p) => p.text || '').join('\n');
+      for (const p of m.content) {
+        const src = p && (p.image_url ? p.image_url.url : (p.type === 'input_image' ? (p.image_url || {}).url : null));
+        if (src) imgs.push(src);
+      }
+    }
+    if (!text && !imgs.length) continue;
     const who = m.role === 'system' ? '系统指令：' : m.role === 'user' ? '用户：' : '助手：';
-    lines.push(who + text);
+    let line = who + text;
+    for (const src of imgs) {
+      imgIdx++;
+      const ext = /\.(png|jpe?g|gif|webp)/i.exec(src.split('?')[0])?.[1] || 'png';
+      const file = path.join(tmpDir, `img${imgIdx}.${ext}`);
+      if (src.startsWith('data:')) {
+        fs.writeFileSync(file, Buffer.from(src.split(',')[1], 'base64'));
+      } else {
+        try { await downloadTo(src, file); } catch { continue; }
+      }
+      imageFiles.push(file);
+      line += `\n[附图 ${imgIdx}: ${file}]`;
+    }
+    lines.push(line);
   }
   const prompt = lines.join('\n\n');
-  const args = ['run', '--model', c.model, '--format', 'json', '--archived', prompt];
+  const args = ['run', '--model', c.model, '--format', 'json', '--archived'];
+  for (const f of imageFiles) args.push('--file', f);
+  args.push(prompt);
 
   const text = await new Promise((resolve, reject) => {
     let out = '', err = '';
@@ -121,6 +153,7 @@ async function attemptViaOpenCode(c, body, timeoutMs) {
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
   });
+  try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
   const fake = {
     ok: true,
     json: async () => ({
@@ -145,16 +178,19 @@ async function handleChat(req, res, body) {
   const isStream = body.stream === true;
   const timeoutMs = cfg.requestTimeoutMs || (isStream ? 300000 : 120000);
 
-  let pool = group.candidates.filter((c) => !inCooldown(c) && !c.skip);
+  let pool = group.candidates.filter((c) => !inCooldown(body.model, c) && !c.skip);
   if (img) {
     pool = pool.filter((c) => c.vision);
   } else {
     const textPool = pool.filter((c) => !c.vision);
     if (textPool.length) pool = textPool;
   }
-  if (!pool.length) pool = group.candidates.filter((c) => !inCooldown(c) && !c.skip);
+  if (!pool.length) pool = group.candidates.filter((c) => !inCooldown(body.model, c) && !c.skip);
 
   let lastErr = null;
+  if (!pool.length) {
+    console.error(`[router] EMPTY POOL for ${body.model}: candidates=${group.candidates.length}, cooled=${group.candidates.filter((c) => inCooldown(body.model, c)).map((c) => c.model).join(',')}`);
+  }
   for (const c of pool) {
     let up = null;
     try {
@@ -162,8 +198,8 @@ async function handleChat(req, res, body) {
     } catch (e) {
       lastErr = e;
       console.error(`[router] candidate ${c.model} failed: ${e.status || ''} ${e.message} (quota=${!!e.quota}, handled=${!!e.handled})`);
-      if (e.quota) cool(c, cfg.cooldownSeconds || 600);
-      else if (!e.handled) cool(c, 60);
+      if (e.quota) cool(body.model, c, cfg.cooldownSeconds || 600);
+      else if (!e.handled) cool(body.model, c, 60);
       continue; // 换下一个候选
     }
     logUsage({
@@ -193,7 +229,7 @@ async function handleChat(req, res, body) {
       // 空内容响应 = 失败，冷却并换下一个候选（OpenCode 收到空消息会卡住）
       lastErr = new Error('empty response from ' + c.model);
       console.error(`[router] ${c.model} returned empty content; falling back`);
-      cool(c, 60);
+      cool(body.model, c, 60);
       continue;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -224,13 +260,18 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ object: 'list', data }));
     }
     if (req.method === 'GET' && url.pathname.startsWith('/__cooldown/')) {
-      // 内部调试：强制冷却第 N 个候选，用于验证降级
-      const idx = parseInt(url.pathname.split('/')[2], 10);
-      for (const g of Object.values(cfg.models)) {
-        if (g.candidates[idx]) cool(g.candidates[idx], 3600);
+      // 内部调试：强制冷却某逻辑模型组的第 N 个候选，用于验证降级
+      const parts = url.pathname.split('/');
+      const groupName = parts[2];
+      const idx = parseInt(parts[3] || '0', 10);
+      const group = cfg.models[groupName];
+      if (!group || !group.candidates[idx]) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: { message: `unknown group/candidate: ${groupName}/${idx}` } }));
       }
+      cool(groupName, group.candidates[idx], 3600);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ cooled: idx }));
+      return res.end(JSON.stringify({ cooled: idx, group: groupName, model: group.candidates[idx].model }));
     }
     if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
       const chunks = [];
