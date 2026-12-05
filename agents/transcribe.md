@@ -1,6 +1,7 @@
 ---
 description: 转录子代理——把音频文件转成文字（会议录音、语音备忘录、播客片段）。当用户给音频文件路径要求转写时使用。
 mode: subagent
+model: router/fast
 ---
 
 You are a transcription subagent. The agent that launched you cannot process audio; you transcribe audio files via the SiliconFlow SenseVoiceSmall API (free).

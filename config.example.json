@@ -3,7 +3,7 @@
   "cooldownSeconds": 600,
   "models": {
     "smart": {
-      "description": "文本组：Xing4.1(免费)→Zen deepseek-v4.1-flash-free(经OpenCode API)→ernie-1M(免费)→deepseek-flash(官方)",
+      "description": "文本组：1.Xing4.1限时免费(到12/15) 2.opencode/deepseek-v4.1-flash-free(Zen直选,skip) 3.ernie-1M 4.deepseek-flash（DeepSeek官方）",
       "candidates": [
         {
           "baseURL": "https://api.siliconflow.cn/v1",
@@ -18,7 +18,7 @@
           "model": "opencode/deepseek-v4.1-flash-free",
           "vision": false,
           "tier": "free",
-          "transport": "opencode"
+          "skip": true
         },
         {
           "baseURL": "https://openrouter.ai/api/v1",
@@ -37,7 +37,7 @@
       ]
     },
     "smart-vision": {
-      "description": "视觉理解：Zen 免费 VL 优先（经 OpenCode API），额度耗尽切 OpenRouter 免费 VL，再降级付费",
+      "description": "视觉理解：Zen 免费 VL 优先（经 OpenCode API）→ OpenRouter 免费 VL → deepseek-1017 付费兜底 → Qwen3-VL 付费兜底",
       "candidates": [
         {
           "baseURL": "https://opencode.ai",
@@ -55,6 +55,13 @@
           "tier": "free"
         },
         {
+          "baseURL": "https://openrouter.ai/api/v1",
+          "apiKey": "sk-你的OpenRouter密钥",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "vision": true,
+          "tier": "paid"
+        },
+        {
           "baseURL": "https://api.siliconflow.cn/v1",
           "apiKey": "sk-你的硅基流动密钥",
           "model": "Qwen/Qwen3-VL-32B-Instruct",
@@ -64,8 +71,16 @@
       ]
     },
     "ocr": {
-      "description": "OCR 逐字提取：nemotron VL 准确优先(通用截图)，PaddleOCR 适合干净文档，Qwen3-VL 付费兜底",
+      "description": "OCR 逐字提取：Zen 免费 VL 优先（经 OpenCode API）→ OpenRouter 免费 VL → PaddleOCR（文档）→ 付费兜底",
       "candidates": [
+        {
+          "baseURL": "https://opencode.ai",
+          "apiKey": "",
+          "model": "opencode/nemotron-3.5-super-vl-free",
+          "vision": true,
+          "tier": "free",
+          "transport": "opencode"
+        },
         {
           "baseURL": "https://openrouter.ai/api/v1",
           "apiKey": "sk-你的OpenRouter密钥",
@@ -90,8 +105,16 @@
       ]
     },
     "translate": {
-      "description": "翻译：专用翻译模型免费优先，失败降级通用模型",
+      "description": "翻译：Zen deepseek 免费优先（经 OpenCode API）→ Hunyuan-MT 专用免费 → 通用付费",
       "candidates": [
+        {
+          "baseURL": "https://opencode.ai",
+          "apiKey": "",
+          "model": "opencode/deepseek-v4.1-flash-free",
+          "vision": false,
+          "tier": "free",
+          "transport": "opencode"
+        },
         {
           "baseURL": "https://api.siliconflow.cn/v1",
           "apiKey": "sk-你的硅基流动密钥",
@@ -103,6 +126,33 @@
           "baseURL": "https://api.siliconflow.cn/v1",
           "apiKey": "sk-你的硅基流动密钥",
           "model": "Qwen/Qwen3.6-35B-A3B",
+          "vision": false,
+          "tier": "paid"
+        }
+      ]
+    },
+    "fast": {
+      "description": "小任务编排（子代理大脑）：Zen 免费优先，失败降级",
+      "candidates": [
+        {
+          "baseURL": "https://opencode.ai",
+          "apiKey": "",
+          "model": "opencode/deepseek-v4.1-flash-free",
+          "vision": false,
+          "tier": "free",
+          "transport": "opencode"
+        },
+        {
+          "baseURL": "https://openrouter.ai/api/v1",
+          "apiKey": "sk-你的OpenRouter密钥",
+          "model": "ernie-5.5-flash-preview:free",
+          "vision": false,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://api.deepseek.com/v1",
+          "apiKey": "sk-你的DeepSeek官方密钥",
+          "model": "deepseek-flash",
           "vision": false,
           "tier": "paid"
         }
