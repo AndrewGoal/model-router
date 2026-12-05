@@ -56,19 +56,19 @@
       ]
     },
     "ocr": {
-      "description": "OCR 逐字提取：免费不限量优先，额度耗尽降级通用视觉",
+      "description": "OCR 逐字提取：nemotron VL 准确优先(通用截图)，PaddleOCR 适合干净文档，Qwen3-VL 付费兜底",
       "candidates": [
-        {
-          "baseURL": "https://api.siliconflow.cn/v1",
-          "apiKey": "sk-你的硅基流动密钥",
-          "model": "PaddlePaddle/PaddleOCR-VL-1.5",
-          "vision": true,
-          "tier": "free"
-        },
         {
           "baseURL": "https://openrouter.ai/api/v1",
           "apiKey": "sk-你的OpenRouter密钥",
           "model": "nvidia/nemotron-3.5-super-vl:free",
+          "vision": true,
+          "tier": "free"
+        },
+        {
+          "baseURL": "https://api.siliconflow.cn/v1",
+          "apiKey": "sk-你的硅基流动密钥",
+          "model": "PaddlePaddle/PaddleOCR-VL-1.5",
           "vision": true,
           "tier": "free"
         },

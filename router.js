@@ -187,6 +187,15 @@ async function handleChat(req, res, body) {
     }
     if (isStream) return serveStream(res, up);
     const data = await up.json();
+    const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+    const hasToolCalls = msg && msg.tool_calls && msg.tool_calls.length > 0;
+    if (!msg || ((!msg.content || !String(msg.content).trim()) && !hasToolCalls)) {
+      // 空内容响应 = 失败，冷却并换下一个候选（OpenCode 收到空消息会卡住）
+      lastErr = new Error('empty response from ' + c.model);
+      console.error(`[router] ${c.model} returned empty content; falling back`);
+      cool(c, 60);
+      continue;
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(data));
   }
