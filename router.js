@@ -99,14 +99,14 @@ async function handleChat(req, res, body) {
   const isStream = body.stream === true;
   const timeoutMs = cfg.requestTimeoutMs || (isStream ? 300000 : 120000);
 
-  let pool = group.candidates.filter((c) => !inCooldown(c));
+  let pool = group.candidates.filter((c) => !inCooldown(c) && !c.skip);
   if (img) {
     pool = pool.filter((c) => c.vision);
   } else {
     const textPool = pool.filter((c) => !c.vision);
     if (textPool.length) pool = textPool;
   }
-  if (!pool.length) pool = group.candidates.filter((c) => !inCooldown(c));
+  if (!pool.length) pool = group.candidates.filter((c) => !inCooldown(c) && !c.skip);
 
   let lastErr = null;
   for (const c of pool) {
