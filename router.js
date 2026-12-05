@@ -124,7 +124,13 @@ async function attemptViaOpenCode(c, body, timeoutMs) {
       imgIdx++;
       const ext = /\.(png|jpe?g|gif|webp)/i.exec(src.split('?')[0])?.[1] || 'png';
       const file = path.join(tmpDir, `img${imgIdx}.${ext}`);
-      if (src.startsWith('data:')) {
+      if (src.startsWith('file://')) {
+        // local file: OpenCode attachments use file: URLs; Node fetch can't read them
+        const localPath = require('url').fileURLToPath(src);
+        try {
+          fs.copyFileSync(localPath, file);
+        } catch (e) { console.error(`[router] copy FAILED ${localPath}: ${e.message}`); continue; }
+      } else if (src.startsWith('data:')) {
         fs.writeFileSync(file, Buffer.from(src.split(',')[1], 'base64'));
       } else {
         try { await downloadTo(src, file); } catch { continue; }
@@ -135,6 +141,7 @@ async function attemptViaOpenCode(c, body, timeoutMs) {
     lines.push(line);
   }
   const prompt = lines.join('\n\n');
+  console.error(`[router] opencode transport: ${imageFiles.length} image(s) attached to ${c.model}`);
   const args = ['run', '--model', c.model, '--format', 'json', '--archived'];
   for (const f of imageFiles) args.push('--file', f);
   args.push(prompt);
