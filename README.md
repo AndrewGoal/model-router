@@ -119,6 +119,7 @@ curl -s http://127.0.0.1:8790/v1/chat/completions \
 model-router/
 ├── router.js                     # 全部逻辑（单文件，零依赖）
 ├── config.example.json           # 配置模板
+├── free-model-catalog.md         # 免费模型总目录（OpenRouter/Zen/硅基流动）
 ├── install.sh                    # 安装脚本（三平台）
 ├── systemd/model-router.service  # Linux 常驻服务
 ├── launchd/ai.model-router.plist # macOS 常驻 agent
