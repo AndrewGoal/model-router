@@ -37,7 +37,7 @@
       ]
     },
     "smart-vision": {
-      "description": "视觉理解：Zen 免费 VL 优先（经 OpenCode API）→ OpenRouter 免费 VL → deepseek-1017 付费兜底 → Qwen3-VL 付费兜底",
+      "description": "视觉理解：Zen 免费 VL（OpenCode API）→ OpenRouter 免费 VL → deepseek-flash 官方付费 → Qwen3-VL 硅基付费",
       "candidates": [
         {
           "baseURL": "https://opencode.ai",
@@ -55,9 +55,9 @@
           "tier": "free"
         },
         {
-          "baseURL": "https://openrouter.ai/api/v1",
-          "apiKey": "sk-你的OpenRouter密钥",
-          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "baseURL": "https://api.deepseek.com/v1",
+          "apiKey": "sk-你的DeepSeek官方密钥",
+          "model": "deepseek-flash",
           "vision": true,
           "tier": "paid"
         },
