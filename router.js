@@ -344,6 +344,11 @@ const server = http.createServer(async (req, res) => {
         created: 0,
         owned_by: 'model-router',
         description: g.description || '',
+        // 上报候选池最大窗口：客户端据此决定何时压缩（容量感知升级由路由兜底）
+        limit: {
+          context: Math.max(131072, ...g.candidates.map((c) => c.contextWindow || 0)),
+          output: 16384,
+        },
       }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ object: 'list', data }));

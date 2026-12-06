@@ -91,11 +91,11 @@ curl -s http://127.0.0.1:8790/v1/chat/completions \
       "models": {
         "smart": {
           "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
-          "limit": { "context": 131072, "output": 16384 }
+          "limit": { "context": 1000000, "output": 16384 }
         },
         "smart-vision": {
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
-          "limit": { "context": 131072, "output": 16384 }
+          "limit": { "context": 1000000, "output": 16384 }
         }
       }
     }
