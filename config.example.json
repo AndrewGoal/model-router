@@ -10,7 +10,8 @@
           "apiKey": "sk-你的硅基流动密钥",
           "model": "XingChenAGI/Xing4.1-Preview",
           "vision": false,
-          "tier": "free"
+          "tier": "free",
+          "contextWindow": 1000000
         },
         {
           "baseURL": "https://opencode.ai",

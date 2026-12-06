@@ -7,6 +7,11 @@
  *   - 每个逻辑模型（如 smart / smart-vision）对应一组有序列候选
  *   - 免费优先；遇到 429/402/5xx/额度耗尽 → 冷却该候选并自动切换下一个
  *   - 请求带图片时自动只选视觉候选，纯文本优先非视觉候选（省视觉额度）
+ *   - 容量感知（contextWindow 声明在候选上）：
+ *       每请求现场估算上下文 token（经验系数 + 真实 usage 校准），
+ *       免费小窗口候选优先；装不下自动升级到最小够用候选；
+ *       粘性滞回：升过的模型保持，直到上下文压到其窗口一半以下才允许降回。
+ *   - 容量类 400（prompt too long）不冷却，继续尝试更大的候选
  *   - 全部失败才向 OpenCode 返回错误
  */
 const http = require('http');
@@ -29,6 +34,37 @@ const inCooldown = (group, c) => {
   return exp !== undefined && Date.now() < exp;
 };
 const cool = (group, c, sec) => cooldowns.set(ckey(group, c), Date.now() + sec * 1000);
+
+// ---- 上下文容量感知选择 ----
+const TOKEN_RATES = new Map(); // group -> chars/token（按真实 usage 校准）
+const STICKY = new Map();      // group -> { key, window } 粘性滞回状态
+const CTX_MARGIN = 256;        // 窗口安全余量（token）
+const IMG_TOKEN_EST = 1500;    // 单图粗略 token 数
+const DEFAULT_OUT_RESERVE = 4096; // 未声明 max_tokens 时的输出预留
+
+function promptEstimate(group, body) {
+  let chars = 0, imgs = 0;
+  for (const m of body.messages || []) {
+    if (typeof m.content === 'string') {
+      chars += m.content.length;
+    } else if (Array.isArray(m.content)) {
+      for (const p of m.content) {
+        if (typeof p.text === 'string') chars += p.text.length;
+        else if (p.image_url || p.type === 'input_image' || (p.image_url && p.image_url.url)) imgs++;
+      }
+    }
+  }
+  const rate = TOKEN_RATES.get(group) || 2.0; // 起步保守中英混合估算
+  return { tokens: Math.ceil((chars + imgs * IMG_TOKEN_EST) / rate), chars, imgs, rate };
+}
+
+const fitsWindow = (c, need) => need <= effWindow(c) - CTX_MARGIN;
+
+// opencode 传输把 prompt 当命令行参数传，单参数上限 ~128KB（约 5 万 token），按此封顶
+const effWindow = (c) => {
+  const w = c.contextWindow || Infinity;
+  return c.transport === 'opencode' ? Math.min(w, 50000) : w;
+};
 
 function logUsage(entry) {
   try {
@@ -66,6 +102,8 @@ async function attempt(c, body, timeoutMs) {
     // 额度/限流类错误 → 值得冷却；鉴权类 → 立即切换但不冷却
     err.quota = /quota|balance|insufficient|余额|额度|credit|too many|rate.?limit/i.test(text)
       || res.status === 429 || res.status === 402;
+    // 上下文超限：候选装不下，不是可靠性问题 → 不冷却，继续尝试更大窗口候选
+    err.capacity = /context (length|window|exceed)|too long|input too long|too many tokens|maximum context|prompt length|超过.*上下文/i.test(text);
     err.handled = res.status === 401 || res.status === 403;
     throw err;
   } catch (e) {
@@ -149,7 +187,7 @@ async function attemptViaOpenCode(c, body, timeoutMs) {
   const text = await new Promise((resolve, reject) => {
     let out = '', err = '';
     const child = execFile('opencode', args, { timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024 }, (e, stdout, stderr) => {
-      if (e && !stdout) return reject(Object.assign(new Error(String(stderr || e.message).slice(0, 300)), { handled: false, quota: /quota|limit|429|rate/i.test(String(stderr || e.message)) }));
+      if (e && !stdout) return reject(Object.assign(new Error(String(stderr || e.message).slice(0, 300)), { handled: /E2BIG|argument list too long|ENOBUFS/i.test(String(stderr || e.message)), quota: /quota|limit|429|rate/i.test(String(stderr || e.message)) }));
       const parts = [];
       for (const ln of stdout.split('\n')) {
         try { const j = JSON.parse(ln); if (j.type === 'text' && j.part && j.part.text) parts.push(j.part.text); } catch {}
@@ -194,11 +232,42 @@ async function handleChat(req, res, body) {
   }
   if (!pool.length) pool = group.candidates.filter((c) => !inCooldown(body.model, c) && !c.skip);
 
+  // 容量感知选择：估算本请求上下文，按 免费→付费、窗口小→大 排序选候选
+  const est = promptEstimate(body.model, body);
+  const need = est.tokens + (body.max_tokens || DEFAULT_OUT_RESERVE);
+  const idxOf = new Map(group.candidates.map((c, i) => [ckey(body.model, c), i]));
+  const byWindow = (a, b) => (effWindow(a) - effWindow(b))
+    || (idxOf.get(ckey(body.model, a)) - idxOf.get(ckey(body.model, b)));
+
+  let order = null;
+  let sticky = false;
+  const st = STICKY.get(body.model);
+  if (st) {
+    const active = group.candidates[idxOf.get(st.key)];
+    if (active && pool.includes(active) && fitsWindow(active, need)) {
+      if (est.tokens * 2 >= st.window) {
+        order = [active, ...pool.filter((c) => c !== active)]; // 粘性：保持当前模型
+        sticky = true;
+      } else {
+        STICKY.delete(body.model); // 上下文压到一半以下 → 允许降回小窗口
+      }
+    } else {
+      STICKY.delete(body.model); // 当前候选冷却了或装不下 → 重新选择（升级）
+    }
+  }
+  if (!order) {
+    const fitting = pool.filter((c) => fitsWindow(c, need));
+    const freeFit = fitting.filter((c) => c.tier !== 'paid').sort(byWindow); // 免费小窗口优先
+    const paidFit = fitting.filter((c) => c.tier === 'paid');
+    const overflow = pool.filter((c) => !fitsWindow(c, need)).sort(byWindow); // 估算误差的兜底
+    order = [...freeFit, ...paidFit, ...overflow];
+  }
+
   let lastErr = null;
   if (!pool.length) {
     console.error(`[router] EMPTY POOL for ${body.model}: candidates=${group.candidates.length}, cooled=${group.candidates.filter((c) => inCooldown(body.model, c)).map((c) => c.model).join(',')}`);
   }
-  for (const c of pool) {
+  for (const c of order) {
     let up = null;
     try {
       up = await attempt(c, body, timeoutMs);
@@ -206,7 +275,7 @@ async function handleChat(req, res, body) {
       lastErr = e;
       console.error(`[router] candidate ${c.model} failed: ${e.status || ''} ${e.message} (quota=${!!e.quota}, handled=${!!e.handled})`);
       if (e.quota) cool(body.model, c, cfg.cooldownSeconds || 600);
-      else if (!e.handled) cool(body.model, c, 60);
+      else if (!e.capacity && !e.handled) cool(body.model, c, 60);
       continue; // 换下一个候选
     }
     logUsage({
@@ -216,6 +285,8 @@ async function handleChat(req, res, body) {
       vision: img,
       ok: true,
     });
+    STICKY.set(body.model, { key: ckey(body.model, c), window: c.contextWindow || Infinity });
+    console.error(`[router] capacity ${body.model}: prompt≈${est.tokens} tok (chars=${est.chars}, imgs=${est.imgs}, rate=${est.rate.toFixed(2)}) → ${c.model}${c.contextWindow ? ` (window ${c.contextWindow})` : ''} [${sticky ? 'sticky' : 'selected'}]`);
     if (isStream && c.transport === 'opencode') {
       // opencode 传输无法真正流式：缓冲后按增量分块发出（必须用 delta 格式，
       // 否则 OpenCode 的流式解析器会丢弃全部内容）
@@ -234,6 +305,13 @@ async function handleChat(req, res, body) {
     }
     if (isStream) return serveStream(res, up);
     const data = await up.json();
+    // 用真实 prompt_tokens 校准字符/token 估算系数（HTTP 候选才有真实 usage）
+    const real = data && data.usage && data.usage.prompt_tokens;
+    if (real > 0 && est.chars > 0) {
+      const obs = est.chars / real;
+      const old = TOKEN_RATES.get(body.model) || 2.0;
+      TOKEN_RATES.set(body.model, Math.min(8, Math.max(1, old * 0.6 + obs * 0.4)));
+    }
     const msg = data && data.choices && data.choices[0] && data.choices[0].message;
     const hasToolCalls = msg && msg.tool_calls && msg.tool_calls.length > 0;
     if (!msg || ((!msg.content || !String(msg.content).trim()) && !hasToolCalls)) {
