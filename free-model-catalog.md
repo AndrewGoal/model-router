@@ -77,12 +77,14 @@
 |---|---|---|---|---|
 | **nvidia/nemotron-3-ultra-550b-a55b:free** | **550B/55B** | **1M** | 文本、工具调用 | **免费体量最大**，复杂推理/长任务 |
 | nvidia/nemotron-3.5-lightning:free | 未公开 | 1M | 文本、工具调用 | 轻量快速，路由 smart 免费候选 |
-| baidu/ernie-5.5-flash-preview:free | 未公开 | 1M | 文本 | **1M 长文档处理** |
+| **z-ai/glm-5.3:free** | 未公开 | 1M | 文本 | GLM 旗舰免费款（12 月新上架） |
+| ~z-ai/glm-latest:free | 未公开 | 1M | 文本 | GLM 最新版（自动跟随） |
 | scaledown/toolcall:free | 未公开 | 1M | 工具调用优化 | agent / 工具调用场景 |
 | ~recursive/flint-latest:free | 40B | 262K | 文本 | flint 最新版 |
 | recursive/flint-v1.1:free | 40B | 262K | 文本 | flint 稳定版 |
 | liquid/lfm-3-1.7b:free | 1.7B | 262K | 文本 | 轻量小任务（分类/改写/格式转换） |
 | openrouter/free | 自动 | 200K | 文本、看图 | **永久兜底**：自动轮转免费模型 |
+| ~baidu/ernie-5.5-flash-preview:free | 未公开 | 1M | 文本 | ⚠️ **已下架**（2026-12 移出免费列表） |
 
 ### 3.2 视觉模型
 
@@ -92,8 +94,9 @@
 | nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free | 30B/3B | 256K | 看图、思维链 | 复杂截图"边看边推理" |
 | google/gemma-4-26b-a4b-it:free | 26B/4B | 262K | 看图 | 通用看图（MoE 高效） |
 | google/gemma-4-31b-it:free | 31B | 262K | 看图 | 通用看图（稠密版） |
-| particle-ai/particle-1:free | 未公开 | **1M** | 看图 | 超长截图/整页文档 |
-| stealth/tinsel-alpha | 未公开 | 1M | 看图 | stealth alpha 模式 |
+| ~meta/muse-ember-1.1:free | 未公开 | 1M | 看图、视频 | Meta 新上架视觉款（12 月新增） |
+| ~particle-ai/particle-1:free | 未公开 | 1M | 看图 | ⚠️ **已下架**（2026-12 移出免费列表） |
+| ~stealth/tinsel-alpha | 未公开 | 1M | 看图 | ⚠️ **已下架**（2026-12 移出免费列表） |
 
 ### 3.3 音乐生成（非对话模型）
 
@@ -126,7 +129,7 @@
 
 ### 4.2 按上下文档位
 
-- **1M 超长**：nemotron-ultra-550b、nemotron-3.5-lightning、nemotron-3.5-super-vl、ernie-5.5-flash、particle-1、tinsel-alpha、lyria 系列、Xing4.1-Preview、Zen nemotron 系列
+- **1M 超长**：nemotron-ultra-550b、nemotron-3.5-lightning、nemotron-3.5-super-vl、glm-5.3、lyria 系列、Xing4.1-Preview、Zen nemotron 系列
 - **262K**：flint 系、gemma-4 系、lfm-3-1.7b、nemotron-3-nano-omni
 - **32K 以内**：硅基流动 Qwen3-VL 系、GLM-Z1-9B
 - **未知**：Zen 其余免费款
@@ -147,7 +150,7 @@
 
 ## 5. 变动提醒
 
-- **2026-12-07 核对**：OpenRouter 16 款免费模型全部在列（ernie-5.5-flash 上下文上游元数据实测 1024000≈1M）；Zen 主力五款 spot-check 全部可用；硅基流动免费条目无变化；config.json 与 opencode.json 窗口声明均无需调整
+- **2026-12-14 核对**：OpenRouter 免费池变动——**baidu/ernie-5.5-flash-preview:free 已下架**（已按规则 A 从 config.json 移除），particle-1、tinsel-alpha 视觉款也下架；新增 z-ai/glm-5.3、~z-ai/glm-latest、meta/muse-ember-1.1；Zen 主力五款全部可用；硅基流动免费条目无变化；smart-vision/ocr/translate 组不受影响
 - OpenRouter 免费模型**变动最快**（下架/改名/限流常见），每月核对一次
 - Zen 免费款数量随 OpenCode 运营调整
 - 硅基流动免费模型稳定，但注意区分"免费"与"低价"（见 1.2 表注）
