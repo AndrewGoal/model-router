@@ -7,9 +7,9 @@
 
 | Provider | 免费模型数 | 额度情况 | 定位 |
 |---|---|---|---|
-| 硅基流动 SiliconFlow | 13 | 基本不限量（宽松速率限制） | ✅ **免费主力** |
+| 硅基流动 SiliconFlow | 12 | 基本不限量（宽松速率限制） | ✅ **免费主力**（Xing4.1 限时免费期 12/15 结束，已转付费） |
 | OpenCode Zen | 12 | OpenCode 免费款，无需登录可用 | ✅ 主力（编码强） |
-| OpenRouter | 16（含 2 个音乐模型） | `:free` 约 20 次/天 | ⚠️ 降级备份 |
+| OpenRouter | 18（含 3 个音乐模型） | `:free` 约 20 次/天 | ⚠️ 降级备份 |
 | DeepSeek | 0 | 无免费模型 | — |
 
 **核心结论**：免费额度够日常用，但 OpenRouter 免费层有每日请求上限且随时可能下架，**主力选硅基流动 / OpenCode Zen，OpenRouter 免费款只配当降级备份**。
@@ -51,7 +51,7 @@
 | **Kwai-Kolors/Kolors** | 未公开 | 文生图 | 免费图像生成 |
 | **FunAudioLLM/SenseVoiceSmall** | 0.23B | 语音识别 | **语音转文字** |
 | XingChenASR V3.2 / GSR / Diarize / V3.2-Ultra | 未公开 | 语音识别/说话人分离 | 天翼 ASR 免费转写 |
-| **XingChenAGI/Xing4.1-Preview** | 未公开 | 文本对话 | **你的主模型，1M 上下文，免费** |
+| ~~XingChenAGI/Xing4.1-Preview~~ | 未公开 | 文本对话 | ⚠️ **限时免费期 12/15 结束，已转付费**（¥0.3/M 输入、¥1.2/M 输出），已从路由配置移除 |
 
 ---
 
@@ -83,6 +83,7 @@
 | ~recursive/flint-latest:free | 40B | 262K | 文本 | flint 最新版 |
 | recursive/flint-v1.1:free | 40B | 262K | 文本 | flint 稳定版 |
 | liquid/lfm-3-1.7b:free | 1.7B | 262K | 文本 | 轻量小任务（分类/改写/格式转换） |
+| **prime-intellect/intellect-4:free** | 未公开 | 1M | 文本 | Prime Intellect 新上架（12 月下旬新增） |
 | openrouter/free | 自动 | 200K | 文本、看图 | **永久兜底**：自动轮转免费模型 |
 | ~baidu/ernie-5.5-flash-preview:free | 未公开 | 1M | 文本 | ⚠️ **已下架**（2026-12 移出免费列表） |
 
@@ -95,7 +96,7 @@
 | google/gemma-4-26b-a4b-it:free | 26B/4B | 262K | 看图 | 通用看图（MoE 高效） |
 | google/gemma-4-31b-it:free | 31B | 262K | 看图 | 通用看图（稠密版） |
 | ~meta/muse-ember-1.1:free | 未公开 | 1M | 看图、视频 | Meta 新上架视觉款（12 月新增） |
-| ~particle-ai/particle-1:free | 未公开 | 1M | 看图 | ⚠️ **已下架**（2026-12 移出免费列表） |
+| particle-ai/particle-1:free | 未公开 | **1M** | 看图 | 超长截图/整页文档（12 月中下架，12 月下旬复活回归） |
 | ~stealth/tinsel-alpha | 未公开 | 1M | 看图 | ⚠️ **已下架**（2026-12 移出免费列表） |
 
 ### 3.3 音乐生成（非对话模型）
@@ -104,6 +105,7 @@
 |---|---|---|---|---|
 | google/lyria-3-pro-preview | 未公开 | 1M | 音乐生成 | 免费配乐（pro 版） |
 | google/lyria-3-clip-preview | 未公开 | 1M | 音乐片段 | 免费短音乐 |
+| google/lyria-4 | 未公开 | 1M | 音乐生成 | lyria 新一代（12 月下旬新增） |
 
 ---
 
@@ -129,7 +131,7 @@
 
 ### 4.2 按上下文档位
 
-- **1M 超长**：nemotron-ultra-550b、nemotron-3.5-lightning、nemotron-3.5-super-vl、glm-5.3、lyria 系列、Xing4.1-Preview、Zen nemotron 系列
+- **1M 超长**：nemotron-ultra-550b、nemotron-3.5-lightning、nemotron-3.5-super-vl、glm-5.3、intellect-4、particle-1、lyria 系列、Zen nemotron 系列
 - **262K**：flint 系、gemma-4 系、lfm-3-1.7b、nemotron-3-nano-omni
 - **32K 以内**：硅基流动 Qwen3-VL 系、GLM-Z1-9B
 - **未知**：Zen 其余免费款
@@ -150,6 +152,7 @@
 
 ## 5. 变动提醒
 
+- **2026-12-25 核对**：**XingChenAGI/Xing4.1-Preview 限时免费期结束转付费**（¥0.3/M 输入），已按规则 A 从 config.json smart/translate 组移除，smart 组按规则 E 补入 OR 免费 nemotron-3.5-lightning:free 保住"前两免费"；OpenRouter 免费池复活 particle-1、新增 intellect-4、lyria-4（无配置影响）；Zen 主力五款全可用；硅基流动其余免费条目无变化。另：本机 opencode CLI 曾被桌面端 2.6.4 升级移除导致 Zen 传输中断，已从 yay 缓存恢复（详见维护记录）
 - **2026-12-14 核对**：OpenRouter 免费池变动——**baidu/ernie-5.5-flash-preview:free 已下架**（已按规则 A 从 config.json 移除），particle-1、tinsel-alpha 视觉款也下架；新增 z-ai/glm-5.3、~z-ai/glm-latest、meta/muse-ember-1.1；Zen 主力五款全部可用；硅基流动免费条目无变化；smart-vision/ocr/translate 组不受影响
 - OpenRouter 免费模型**变动最快**（下架/改名/限流常见），每月核对一次
 - Zen 免费款数量随 OpenCode 运营调整
